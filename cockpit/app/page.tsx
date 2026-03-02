@@ -3,22 +3,28 @@
 import { usePrivy } from "@privy-io/react-auth";
 import { useWallets, useSignAndSendTransaction } from "@privy-io/react-auth/solana"; //
 import { useState } from "react";
+import { Header } from "../components/Header";
+import { SwapWidget } from "../components/SwapWidget";
+import { TransactionReceipt } from "../components/TransactionReceipt";
+import { MarketFeed } from "../components/MarketFeed";
+import { TokenTracker } from "../components/TokenTracker";
 
 export default function Home() {
-  const { login, ready, authenticated, user, logout } = usePrivy();
-  
+  const { ready, authenticated } = usePrivy();
+
   // 1. New Privy Hooks for Solana Execution
   const { wallets } = useWallets(); // Returns the user's connected wallets
   const { signAndSendTransaction } = useSignAndSendTransaction(); // Provides the signAndSendTransaction method
   const selectedWallet = wallets[0]; // Grab the active wallet
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [quoteData, setQuoteData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [txStatus, setTxStatus] = useState<string | null>(null);
 
   if (!ready) return null;
 
-  const executeSwap = async () => {
+  const executeSwap = async (inputMint: string, outputMint: string, amount: string) => {
     if (!selectedWallet) return;
 
     setLoading(true);
@@ -28,7 +34,7 @@ export default function Home() {
     try {
       setTxStatus("Fetching best price...");
       const quoteRes = await fetch(
-        "http://localhost:8080/api/quote?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=10000000"
+        `http://localhost:8080/api/quote?inputMint=${inputMint}&outputMint=${outputMint}&amount=${amount}`
       );
       const quote = await quoteRes.json();
       setQuoteData(quote);
@@ -39,27 +45,27 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           userPublicKey: selectedWallet.address,
-          quoteResponse: quote.route_data, 
+          quoteResponse: quote.route_data,
         }),
       });
-      
+
       if (!swapRes.ok) throw new Error("Backend failed to build transaction");
       const swapData = await swapRes.json();
 
       setTxStatus("Awaiting user signature...");
-      
+
       // Convert the base64 string from Go into a Uint8Array
       const transactionBuffer = Buffer.from(swapData.swapTransaction, "base64");
 
       // Send the Uint8Array and the selected wallet to Privy for broadcasting
       const { signature } = await signAndSendTransaction({
-        transaction: transactionBuffer, 
-        wallet: selectedWallet, 
+        transaction: transactionBuffer,
+        wallet: selectedWallet,
       });
 
       setTxStatus(`Success! Broadcasted to Helius.`);
       console.log("Transaction Signature:", signature);
-      
+
     } catch (error) {
       console.error("Execution failed", error);
       setTxStatus("Swap failed or was canceled.");
@@ -68,72 +74,46 @@ export default function Home() {
   };
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-24">
-      <div className="z-10 w-full max-w-md items-center justify-between text-sm flex flex-col gap-6">
-        <h1 className="text-4xl font-bold text-center text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">
-          Lightyear Cockpit
-        </h1>
+    <div className="flex flex-col min-h-screen">
+      <Header />
+      <main className="flex-1 w-full max-w-7xl mx-auto p-4 md:p-8 flex flex-col items-center">
 
-        {!authenticated ? (
-          <button
-            onClick={login}
-            className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-4 rounded-lg transition-all"
-          >
-            Connect Wallet to Enter
-          </button>
-        ) : (
-          <div className="w-full flex flex-col gap-4">
-            <div className="bg-gray-800 p-4 rounded-lg border border-gray-700">
-              <p className="text-gray-400 text-xs uppercase tracking-wider mb-1">Connected As</p>
-              <p className="font-mono text-sm truncate text-purple-300">
-                {selectedWallet?.address || user?.email?.address || "Loading..."}
-              </p>
-              <button onClick={logout} className="text-red-400 text-xs mt-2 hover:underline">
-                Disconnect
-              </button>
-            </div>
+        <div className="w-full flex flex-col lg:flex-row gap-6 justify-center items-start mt-8 md:mt-16">
 
-            <button
-              onClick={executeSwap}
-              disabled={loading}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition-all disabled:opacity-50"
-            >
-              {loading ? "Executing Swap..." : "Execute Real Trade: 1 SOL -> USDC"}
-            </button>
-            
-            {/* Status Messages */}
-            {txStatus && (
-              <p className="text-center text-sm mt-2 text-yellow-400 font-mono">
-                {txStatus}
-              </p>
+          {/* Left Rail: Market/News Feed */}
+          <div className="w-full max-w-md lg:max-w-xs xl:max-w-sm transition-all duration-300">
+            <MarketFeed />
+          </div>
+
+          {/* Main Swap Column */}
+          <div className="w-full max-w-md transition-all duration-300 flex-shrink-0">
+            {!authenticated ? (
+              <div className="text-center py-20 px-6 bg-surface backdrop-blur-md border border-border-glass rounded-2xl shadow-xl flex flex-col items-center">
+                <div className="w-16 h-16 rounded-full bg-base border border-border-glass flex flex-col items-center justify-center mb-6 shadow-inner">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-primary"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                </div>
+                <h2 className="text-xl font-display font-medium mb-3 text-text-main">Wallet Disconnected</h2>
+                <p className="text-text-muted text-sm leading-relaxed">Please connect your wallet using the button in the header to start trading across Lightyear.</p>
+              </div>
+            ) : (
+              <SwapWidget
+                onExecute={executeSwap}
+                loading={loading}
+                disabled={loading || !authenticated}
+                status={txStatus}
+              />
             )}
           </div>
-        )}
 
-        {quoteData && (
-          <div className="w-full bg-gray-800 p-6 rounded-lg border border-gray-700 shadow-xl mt-4">
-            <h2 className="text-xl font-semibold mb-4 text-green-400">Route Secured</h2>
-            <div className="space-y-3">
-              <div className="flex justify-between">
-                <span className="text-gray-400">Gross Output:</span>
-                <span className="font-mono">{Number(quoteData.compliance.gross_output) / 1000000} USDC</span>
-              </div>
-              <div className="flex justify-between border-b border-gray-700 pb-3">
-                <span className="text-red-400">TDS Deduction (1%):</span>
-                <span className="font-mono text-red-400">
-                  - {Number(quoteData.compliance.tds_deducted) / 1000000} USDC
-                </span>
-              </div>
-              <div className="flex justify-between text-lg font-bold pt-2">
-                <span className="text-white">Net to Wallet:</span>
-                <span className="text-green-400 font-mono">
-                  {Number(quoteData.compliance.net_output) / 1000000} USDC
-                </span>
-              </div>
-            </div>
+          {/* Right Rail: Token Tracker + Receipts */}
+          <div className="w-full max-w-md lg:max-w-xs xl:max-w-sm transition-all duration-300 flex flex-col gap-4">
+            <TokenTracker />
+            {quoteData && authenticated && (
+              <TransactionReceipt quoteData={quoteData} />
+            )}
           </div>
-        )}
-      </div>
-    </main>
+        </div>
+      </main>
+    </div>
   );
 }
