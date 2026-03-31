@@ -1,7 +1,7 @@
 "use client";
 
 import { usePrivy } from "@privy-io/react-auth";
-import { useWallets, useSignAndSendTransaction } from "@privy-io/react-auth/solana"; //
+import {useWallets, useSignAndSendTransaction } from "@privy-io/react-auth/solana"; 
 import { useState } from "react";
 import { Header } from "../components/Header";
 import { SwapWidget } from "../components/SwapWidget";
@@ -12,10 +12,13 @@ import { TokenTracker } from "../components/TokenTracker";
 export default function Home() {
   const { ready, authenticated } = usePrivy();
 
-  // 1. New Privy Hooks for Solana Execution
-  const { wallets } = useWallets(); // Returns the user's connected wallets
-  const { signAndSendTransaction } = useSignAndSendTransaction(); // Provides the signAndSendTransaction method
-  const selectedWallet = wallets[0]; // Grab the active wallet
+  // 1. Grab ALL wallets from the core Privy provider
+  const { wallets } = useWallets(); 
+  
+  // No more messy filters needed. Just grab the first one!
+  const selectedWallet = wallets.length > 0 ? wallets[0] : null;
+
+  const { signAndSendTransaction } = useSignAndSendTransaction();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [quoteData, setQuoteData] = useState<any>(null);
@@ -25,7 +28,20 @@ export default function Home() {
   if (!ready) return null;
 
   const executeSwap = async (inputMint: string, outputMint: string, amount: string) => {
-    if (!selectedWallet) return;
+    // 3. Frontend Safety Check: Ensure wallet exists
+    if (!selectedWallet) {
+      alert("Error: No wallet found! Please disconnect and reconnect Phantom.");
+      return; 
+    }
+
+    // Explicitly grab the address string
+    const userAddress = selectedWallet.address;
+    console.log("Sending Swap for Address:", userAddress);
+
+    if (!userAddress) {
+      alert("Address is missing from the wallet object! Check the console.");
+      return;
+    }
 
     setLoading(true);
     setTxStatus(null);
@@ -44,13 +60,19 @@ export default function Home() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          userPublicKey: selectedWallet.address,
+          userPublicKey: userAddress, 
           quoteResponse: quote.route_data,
         }),
       });
 
-      if (!swapRes.ok) throw new Error("Backend failed to build transaction");
-      const swapData = await swapRes.json();
+      // 4. Graceful Error Handling: Catch plain-text errors from Go
+      if (!swapRes.ok) {
+        const errorMessage = await swapRes.text(); 
+        throw new Error(`Go Backend: ${errorMessage}`);
+      }
+
+      // 5. TypeScript Override: Tell Next.js exactly what data to expect
+      const swapData = await swapRes.json() as { swapTransaction: string };
 
       setTxStatus("Awaiting user signature...");
 
@@ -58,19 +80,22 @@ export default function Home() {
       const transactionBuffer = Buffer.from(swapData.swapTransaction, "base64");
 
       // Send the Uint8Array and the selected wallet to Privy for broadcasting
+      // Using 'as any' to bypass strict version mismatches between Privy packages
       const { signature } = await signAndSendTransaction({
         transaction: transactionBuffer,
-        wallet: selectedWallet,
+        wallet: selectedWallet as any,
       });
 
       setTxStatus(`Success! Broadcasted to Helius.`);
       console.log("Transaction Signature:", signature);
 
     } catch (error) {
-      console.error("Execution failed", error);
-      setTxStatus("Swap failed or was canceled.");
+      console.error("Execution failed:", error);
+      // Show the exact backend error in the UI if it fails
+      setTxStatus(error instanceof Error ? error.message : "Swap failed or was canceled.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
