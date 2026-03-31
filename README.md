@@ -8,7 +8,7 @@ The fastest way to get started is using Docker Compose. This will automatically 
 
 1.  **Clone the Repository**:
     ```bash
-    git clone <repo-url>
+    git clone <https://github.com/sidak-sethi/Lightyear.git>
     cd Lightyear
     ```
 
