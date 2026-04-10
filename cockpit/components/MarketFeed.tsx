@@ -35,7 +35,7 @@ export function MarketFeed() {
         };
 
         fetchNews();
-        const interval = setInterval(fetchNews, 10000000000); // refresh every 10s
+        const interval = setInterval(fetchNews, 30000); // refresh every 10s
         return () => clearInterval(interval);
     }, []);
 
