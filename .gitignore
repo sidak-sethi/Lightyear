@@ -1,0 +1,14 @@
+# ── Environment files (contain API keys) ────────
+.env
+.env.local
+.env.*.local
+
+# ── OS files ────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── IDE ─────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
