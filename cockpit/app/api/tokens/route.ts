@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 let tokenCache: { data: any; timestamp: number } | null = null;
 const CACHE_DURATION_MS = 30 * 1000; // 30s cache
 
-const API_KEY = '6tk5ehyla05nixjd16jt';
+const API_KEY = process.env.FREECRYPTO_API_KEY || '';
 const DEFAULT_SYMBOLS = 'BTC+ETH+SOL+DOGE+PEPE+BONK+JUP';
 
 export async function GET(request: Request) {

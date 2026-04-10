@@ -8,10 +8,10 @@ import { toSolanaWalletConnectors } from '@privy-io/react-auth/solana';
 // 2. Initialize the Solana connectors outside the component
 const solanaConnectors = toSolanaWalletConnectors();
 
+
 export default function Providers({ children }: { children: React.ReactNode }) {
-  // Make sure your actual Helius key is here
-  const HELIUS_API_KEY = "f302b281-cc54-47f6-9800-ed097da8cd10"; 
-  
+  const HELIUS_API_KEY = process.env.NEXT_PUBLIC_HELIUS_API_KEY || '';
+
   const heliusUrl = `https://mainnet.helius-rpc.com/?api-key=${HELIUS_API_KEY}`;
   const heliusWsUrl = `wss://mainnet.helius-rpc.com/?api-key=${HELIUS_API_KEY}`;
 

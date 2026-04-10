@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-const API_KEY = '6tk5ehyla05nixjd16jt';
+const API_KEY = process.env.FREECRYPTO_API_KEY || '';
 
 // Cache the full crypto list to avoid repeated API calls
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
