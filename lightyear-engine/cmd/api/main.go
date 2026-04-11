@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -30,8 +31,12 @@ func main() {
 
 	// 3. Initialize the Chi router & Middleware
 	r := chi.NewRouter()
+	allowedOrigins := os.Getenv("ALLOWED_ORIGINS")
+	if allowedOrigins == "" {
+		allowedOrigins = "http://localhost:3000"
+	}
 	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   []string{"http://localhost:3000"}, // Allow your Next.js app
+		AllowedOrigins:   []string{allowedOrigins},
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type"},
 		AllowCredentials: true,
@@ -50,8 +55,14 @@ func main() {
 	// --- API ROUTES ---
 	r.Route("/api", func(r chi.Router) {
 		r.Post("/users", handlers.HandleCreateUser)
+		r.Get("/users/me", handlers.HandleGetMe)
+		r.Post("/users/kyc", handlers.HandleSubmitKYC)
+		r.Post("/admin/kyc/approve", handlers.HandleApproveKYC)
 		r.Get("/quote", handlers.HandleGetQuote)
 		r.Post("/swap", handlers.HandleExecuteSwap)
+		r.Post("/transactions", handlers.HandleRecordTransaction)
+		r.Get("/transactions", handlers.HandleGetTransactions)
+		r.Get("/transactions/{id}/tds-cert", handlers.HandleGetTDSCertificate)
 	})
 
 	// 5. Start the server

@@ -12,6 +12,16 @@ RUN npm ci
 # Copy source code
 COPY . .
 
+# Consume ARGs from docker-compose
+ARG NEXT_PUBLIC_PRIVY_APP_ID
+ARG NEXT_PUBLIC_HELIUS_API_KEY
+ARG NEXT_PUBLIC_ENGINE_API_URL
+
+# Set them as ENV so Next.js static compiler bakes them into the code correctly
+ENV NEXT_PUBLIC_PRIVY_APP_ID=$NEXT_PUBLIC_PRIVY_APP_ID
+ENV NEXT_PUBLIC_HELIUS_API_KEY=$NEXT_PUBLIC_HELIUS_API_KEY
+ENV NEXT_PUBLIC_ENGINE_API_URL=$NEXT_PUBLIC_ENGINE_API_URL
+
 # Build the project
 RUN npm run build
 

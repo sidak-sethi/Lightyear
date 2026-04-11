@@ -2,15 +2,17 @@
 
 import { usePrivy } from "@privy-io/react-auth";
 import {useWallets, useSignAndSendTransaction } from "@privy-io/react-auth/solana"; 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Header } from "../components/Header";
 import { SwapWidget } from "../components/SwapWidget";
 import { TransactionReceipt } from "../components/TransactionReceipt";
 import { MarketFeed } from "../components/MarketFeed";
 import { TokenTracker } from "../components/TokenTracker";
+import { TransactionHistory } from "../components/TransactionHistory";
+import { KYCModal } from "../components/KYCModal";
 
 export default function Home() {
-  const { ready, authenticated } = usePrivy();
+  const { ready, authenticated, user } = usePrivy();
 
   // 1. Grab ALL wallets from the core Privy provider
   const { wallets } = useWallets(); 
@@ -24,10 +26,41 @@ export default function Home() {
   const [quoteData, setQuoteData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [txStatus, setTxStatus] = useState<string | null>(null);
+  const [showKYC, setShowKYC] = useState(false);
+
+  useEffect(() => {
+      if (!authenticated || !selectedWallet?.address) return;
+      fetch(`${process.env.NEXT_PUBLIC_ENGINE_URL}/api/users`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+              privy_id: user?.id,
+              solana_wallet: selectedWallet.address,
+              kyc_verified: false,
+          }),
+      }).catch(err => console.error("Failed to register user:", err));
+  }, [authenticated, selectedWallet?.address]);
 
   if (!ready) return null;
 
   const executeSwap = async (inputMint: string, outputMint: string, amount: string) => {
+    // Check KYC requirement for large swaps
+    const engineUrl = process.env.NEXT_PUBLIC_ENGINE_URL;
+    if (authenticated && user?.id) {
+        const meRes = await fetch(`${engineUrl}/api/users/me?privy_id=${user.id}`);
+        if (meRes.ok) {
+            const meData = await meRes.json();
+            // Estimate INR value: amount is in lamports, convert to SOL then to INR (~₹83 per $1, ~$150 per SOL)
+            // This is a rough gate — exact value checked server-side
+            const amountNum = parseFloat(amount);
+            const estimatedINR = (amountNum / 1e9) * 150 * 83;
+            if (estimatedINR > 50000 && !meData.kyc_verified) {
+                setShowKYC(true);
+                return;
+            }
+        }
+    }
+
     // 3. Frontend Safety Check: Ensure wallet exists
     if (!selectedWallet) {
       alert("Error: No wallet found! Please disconnect and reconnect Phantom.");
@@ -50,13 +83,13 @@ export default function Home() {
     try {
       setTxStatus("Fetching best price...");
       const quoteRes = await fetch(
-        `http://localhost:8080/api/quote?inputMint=${inputMint}&outputMint=${outputMint}&amount=${amount}`
+        `${process.env.NEXT_PUBLIC_ENGINE_URL}/api/quote?inputMint=${inputMint}&outputMint=${outputMint}&amount=${amount}`
       );
       const quote = await quoteRes.json();
       setQuoteData(quote);
 
       setTxStatus("Building transaction...");
-      const swapRes = await fetch("http://localhost:8080/api/swap", {
+      const swapRes = await fetch(`${process.env.NEXT_PUBLIC_ENGINE_URL}/api/swap`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -76,8 +109,12 @@ export default function Home() {
 
       setTxStatus("Awaiting user signature...");
 
-      // Convert the base64 string from Go into a Uint8Array
-      const transactionBuffer = Buffer.from(swapData.swapTransaction, "base64");
+      // Convert the base64 string from Go into a browser-safe Uint8Array
+      const binaryString = atob(swapData.swapTransaction);
+      const transactionBuffer = new Uint8Array(binaryString.length);
+      for (let i = 0; i < binaryString.length; i++) {
+        transactionBuffer[i] = binaryString.charCodeAt(i);
+      }
 
       // Send the Uint8Array and the selected wallet to Privy for broadcasting
       // Using 'as any' to bypass strict version mismatches between Privy packages
@@ -88,6 +125,20 @@ export default function Home() {
 
       setTxStatus(`Success! Broadcasted to Helius.`);
       console.log("Transaction Signature:", signature);
+
+      // Record transaction in DB
+      await fetch(`${process.env.NEXT_PUBLIC_ENGINE_URL}/api/transactions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+              tx_signature: signature,
+              user_wallet: userAddress,
+              input_token: inputMint,
+              output_token: outputMint,
+              amount: amount,
+              tds_deducted: quoteData?.compliance?.tds_deducted ?? "0",
+          }),
+      });
 
     } catch (error) {
       console.error("Execution failed:", error);
@@ -135,6 +186,13 @@ export default function Home() {
             <TokenTracker />
             {quoteData && authenticated && (
               <TransactionReceipt quoteData={quoteData} />
+            )}
+            <TransactionHistory />
+            {showKYC && (
+                <KYCModal
+                    onClose={() => setShowKYC(false)}
+                    onSuccess={() => setShowKYC(false)}
+                />
             )}
           </div>
         </div>

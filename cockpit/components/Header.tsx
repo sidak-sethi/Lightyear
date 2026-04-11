@@ -2,11 +2,26 @@
 
 import { usePrivy } from "@privy-io/react-auth";
 import { useWallets } from "@privy-io/react-auth/solana";
+import { useEffect, useState } from "react";
 
 export function Header() {
-    const { login, authenticated, logout } = usePrivy();
+    const { login, authenticated, logout, user } = usePrivy();
     const { wallets } = useWallets();
     const selectedWallet = wallets[0];
+    const [kycStatus, setKycStatus] = useState<'unverified' | 'pending' | 'verified'>('unverified');
+    const engineUrl = process.env.NEXT_PUBLIC_ENGINE_URL;
+
+    useEffect(() => {
+        if (!authenticated || !user?.id) return;
+        fetch(`${engineUrl}/api/users/me?privy_id=${user.id}`)
+            .then(r => r.json())
+            .then(data => {
+                if (data.kyc_verified) setKycStatus('verified');
+                else if (data.pan_number) setKycStatus('pending');
+                else setKycStatus('unverified');
+            })
+            .catch(() => {});
+    }, [authenticated, user?.id, engineUrl]);
 
     return (
         <header className="w-full flex justify-between items-center py-5 px-4 md:px-8 border-b border-border-glass bg-base/80 backdrop-blur-xl sticky top-0 z-50">
@@ -31,7 +46,18 @@ export function Header() {
                 ) : (
                     <div className="flex items-center gap-3">
                         <div className="hidden sm:flex flex-col items-end mr-2">
-                            <span className="text-xs text-secondary font-medium tracking-wide">Connected</span>
+                            <div className="flex items-center gap-2">
+                                <span className="text-xs text-secondary font-medium tracking-wide">Connected</span>
+                                <span className={`text-xs font-medium px-1.5 py-0.5 rounded-full ${
+                                    kycStatus === 'verified'
+                                        ? 'bg-green-900/30 text-green-400'
+                                        : kycStatus === 'pending'
+                                        ? 'bg-yellow-900/30 text-yellow-400'
+                                        : 'bg-red-900/30 text-red-400'
+                                }`}>
+                                    {kycStatus === 'verified' ? 'KYC verified' : kycStatus === 'pending' ? 'KYC pending' : 'KYC required'}
+                                </span>
+                            </div>
                             <span className="text-sm font-mono text-text-main">
                                 {selectedWallet?.address ? `${selectedWallet.address.slice(0, 4)}...${selectedWallet.address.slice(-4)}` : "..."}
                             </span>

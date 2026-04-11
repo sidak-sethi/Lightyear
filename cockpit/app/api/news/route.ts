@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 
+export const dynamic = 'force-dynamic';
+
 // In-memory cache to prevent burning through API rate limits
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let newsCache: { data: any; timestamp: number } | null = null;

@@ -24,7 +24,6 @@ WORKDIR /app
 # Copy the binary from the builder stage
 COPY --from=builder /app/engine .
 COPY --from=builder /app/migrations ./migrations
-COPY --from=builder /app/.env .
 
 # Expose the API port
 EXPOSE 8080

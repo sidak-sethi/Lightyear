@@ -17,18 +17,6 @@ const rpcSubscriptions = createSolanaRpcSubscriptions(heliusWsUrl);
 export default function Providers({ children }: { children: React.ReactNode }) {
   const appId = process.env.NEXT_PUBLIC_PRIVY_APP_ID || '';
 
-  // Prevent crashing the Next.js app if the Privy App ID is invalid or not yet provided
-  if (!appId || appId === 'your_privy_app_id_here') {
-    return (
-      <div className="flex h-screen w-full items-center justify-center bg-black">
-        <div className="p-6 max-w-sm w-full mx-auto bg-neutral-900 border border-neutral-800 rounded-lg text-center text-red-500 shadow-xl">
-          <h2 className="text-xl font-bold mb-3">Setup Required</h2>
-          <p className="text-sm text-neutral-400">Please provide a valid <b>NEXT_PUBLIC_PRIVY_APP_ID</b> in your <code>cockpit/.env</code> file.</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <PrivyProvider
       appId={appId}

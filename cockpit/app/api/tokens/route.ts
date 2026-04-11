@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 
+export const dynamic = 'force-dynamic';
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let tokenCache: { data: any; timestamp: number } | null = null;
 const CACHE_DURATION_MS = 30 * 1000; // 30s cache
@@ -9,7 +11,9 @@ const DEFAULT_SYMBOLS = 'BTC+ETH+SOL+DOGE+PEPE+BONK+JUP';
 
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
-    const symbols = searchParams.get('symbols') || DEFAULT_SYMBOLS;
+    // Next.js URLSearchParams converts '+' to ' '. We need to convert it back for the external API.
+    const rawSymbols = searchParams.get('symbols') || DEFAULT_SYMBOLS;
+    const symbols = rawSymbols.replace(/\s+/g, '+');
 
     if (tokenCache && Date.now() - tokenCache.timestamp < CACHE_DURATION_MS) {
         return NextResponse.json({ data: tokenCache.data, cached: true });
