@@ -1,4 +1,4 @@
-# Lightyear Project
+# Lightyear 
 
 Lightyear is a cryptocurrency trading engine consisting of a **Go backend engine** and a **Next.js cockpit** frontend.
 
