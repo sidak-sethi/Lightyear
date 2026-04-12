@@ -3,6 +3,7 @@
 import { usePrivy } from "@privy-io/react-auth";
 import { useWallets } from "@privy-io/react-auth/solana";
 import { useEffect, useState } from "react";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function Header() {
     const { login, authenticated, logout, user } = usePrivy();
@@ -34,7 +35,9 @@ export function Header() {
                 </span>
             </div>
 
-            <div>
+            <div className="flex items-center gap-4">
+                <ThemeToggle />
+                
                 {!authenticated ? (
                     <button
                         onClick={login}

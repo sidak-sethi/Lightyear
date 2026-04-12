@@ -76,3 +76,7 @@ The project requires the following environment variables (defined in `.env`):
 - `DATABASE_URL`: Connection string for PostgreSQL.
 - `HELIUS_API_KEY`: API key for Solana RPC services.
 - `SOLANA_RPC_URL`: Endpoint for Solana RPC calls.
+
+docker compose --build
+docker-compose stop
+docker-compose start

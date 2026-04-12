@@ -38,9 +38,9 @@ services:
     build:
       context: ./cockpit
       args:
-        NEXT_PUBLIC_PRIVY_APP_ID: ${NEXT_PUBLIC_PRIVY_APP_ID}
-        NEXT_PUBLIC_HELIUS_API_KEY: ${NEXT_PUBLIC_HELIUS_API_KEY}
-        NEXT_PUBLIC_ENGINE_API_URL: ${NEXT_PUBLIC_ENGINE_API_URL}
+        NEXT_PUBLIC_PRIVY_APP_ID: "cmntc1yed00g30djyah6c7hmq"
+        NEXT_PUBLIC_HELIUS_API_KEY: "f302b281-cc54-47f6-9800-ed097da8cd10"
+        NEXT_PUBLIC_ENGINE_URL: "http://localhost:8080"
     container_name: lightyear-cockpit
     depends_on:
       - engine
