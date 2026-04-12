@@ -1,6 +1,23 @@
 @import "tailwindcss";
 
 @theme {
+  --color-base: var(--color-base);
+  --color-surface: var(--color-surface);
+  --color-surface-hover: var(--color-surface-hover);
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-secondary: var(--color-secondary);
+  --color-text-main: var(--color-text-main);
+  --color-text-muted: var(--color-text-muted);
+  --color-border-glass: var(--color-border-glass);
+  --color-border-highlight: var(--color-border-highlight);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
   --color-base: #05060A;
   --color-surface: rgba(11, 13, 17, 0.6);
   --color-surface-hover: rgba(20, 24, 31, 0.8);
@@ -12,25 +29,36 @@
   --color-border-glass: rgba(255, 255, 255, 0.08);
   --color-border-highlight: rgba(255, 255, 255, 0.15);
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --background: var(--color-base);
+  --foreground: var(--color-text-main);
 }
 
-:root {
-  --background: #05060A;
-  --foreground: #E6EEF6;
+[data-theme='light'] {
+  --color-base: #F8FAFC;
+  --color-surface: rgba(255, 255, 255, 0.7);
+  --color-surface-hover: rgba(241, 245, 249, 0.9);
+  --color-primary: #2563EB;
+  --color-primary-hover: #1D4ED8;
+  --color-secondary: #0891B2;
+  --color-text-main: #0F172A;
+  --color-text-muted: #64748B;
+  --color-border-glass: rgba(15, 23, 42, 0.08);
+  --color-border-highlight: rgba(15, 23, 42, 0.15);
+  
+  --background: var(--color-base);
+  --foreground: var(--color-text-main);
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
+  background-color: var(--color-base);
+  color: var(--color-text-main);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   margin: 0;
   padding: 0;
   min-height: 100vh;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 @layer utilities {
@@ -39,7 +67,7 @@ body {
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--color-border-glass);
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
   }
 
   .glass-panel-interactive {
@@ -47,7 +75,7 @@ body {
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--color-border-glass);
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
     transition-property: all;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 300ms;
@@ -57,10 +85,11 @@ body {
     background-color: var(--color-surface-hover);
     border-color: var(--color-border-highlight);
     transform: translateY(-4px);
+    box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.15);
   }
 
   .text-glow {
-    text-shadow: 0 0 10px rgba(37, 99, 235, 0.5);
+    text-shadow: 0 0 10px rgba(37, 99, 235, 0.3);
   }
 
   .custom-scrollbar::-webkit-scrollbar {
@@ -81,7 +110,7 @@ body {
   }
 }
 
-/* Global scrollbar styling — matches the dark glass theme everywhere */
+/* Global scrollbar styling */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -92,16 +121,16 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: var(--color-border-glass);
   border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(255, 255, 255, 0.15);
+  background-color: var(--color-border-highlight);
 }
 
 /* Firefox */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
-}
+  scrollbar-color: var(--color-border-glass) transparent;
+}
