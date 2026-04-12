@@ -1,7 +1,7 @@
 "use client";
 
 import { usePrivy } from "@privy-io/react-auth";
-import {useWallets, useSignAndSendTransaction } from "@privy-io/react-auth/solana"; 
+import { useWallets, useSignAndSendTransaction } from "@privy-io/react-auth/solana";
 import { useState, useEffect } from "react";
 import { Header } from "../components/Header";
 import { SwapWidget } from "../components/SwapWidget";
@@ -11,12 +11,13 @@ import { TokenTracker } from "../components/TokenTracker";
 import { TransactionHistory } from "../components/TransactionHistory";
 import { KYCModal } from "../components/KYCModal";
 
+
 export default function Home() {
   const { ready, authenticated, user } = usePrivy();
 
   // 1. Grab ALL wallets from the core Privy provider
-  const { wallets } = useWallets(); 
-  
+  const { wallets } = useWallets();
+
   // No more messy filters needed. Just grab the first one!
   const selectedWallet = wallets.length > 0 ? wallets[0] : null;
 
@@ -29,42 +30,42 @@ export default function Home() {
   const [showKYC, setShowKYC] = useState(false);
 
   useEffect(() => {
-      if (!authenticated || !selectedWallet?.address) return;
-      fetch(`${process.env.NEXT_PUBLIC_ENGINE_URL}/api/users`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-              privy_id: user?.id,
-              solana_wallet: selectedWallet.address,
-              kyc_verified: false,
-          }),
-      }).catch(err => console.error("Failed to register user:", err));
+    if (!authenticated || !selectedWallet?.address) return;
+    fetch(`${process.env.NEXT_PUBLIC_ENGINE_URL}/api/users`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        privy_id: user?.id,
+        solana_wallet: selectedWallet.address,
+        kyc_verified: false,
+      }),
+    }).catch(err => console.error("Failed to register user:", err));
   }, [authenticated, selectedWallet?.address]);
 
   if (!ready) return null;
 
-  const executeSwap = async (inputMint: string, outputMint: string, amount: string) => {
+  const executeSwap = async (inputMint: string, outputMint: string, amount: string, inputSymbol: string, outputSymbol: string) => {
     // Check KYC requirement for large swaps
     const engineUrl = process.env.NEXT_PUBLIC_ENGINE_URL;
     if (authenticated && user?.id) {
-        const meRes = await fetch(`${engineUrl}/api/users/me?privy_id=${user.id}`);
-        if (meRes.ok) {
-            const meData = await meRes.json();
-            // Estimate INR value: amount is in lamports, convert to SOL then to INR (~₹83 per $1, ~$150 per SOL)
-            // This is a rough gate — exact value checked server-side
-            const amountNum = parseFloat(amount);
-            const estimatedINR = (amountNum / 1e9) * 150 * 83;
-            if (estimatedINR > 50000 && !meData.kyc_verified) {
-                setShowKYC(true);
-                return;
-            }
+      const meRes = await fetch(`${engineUrl}/api/users/me?privy_id=${encodeURIComponent(user.id)}`);
+      if (meRes.ok) {
+        const meData = await meRes.json();
+        // Estimate INR value: amount is in lamports, convert to SOL then to INR (~₹83 per $1, ~$150 per SOL)
+        // This is a rough gate — exact value checked server-side
+        const amountNum = parseFloat(amount);
+        const estimatedINR = (amountNum / 1e9) * 150 * 83;
+        if (estimatedINR > 50000 && !meData.kyc_verified) {
+          setShowKYC(true);
+          return;
         }
+      }
     }
 
     // 3. Frontend Safety Check: Ensure wallet exists
     if (!selectedWallet) {
       alert("Error: No wallet found! Please disconnect and reconnect Phantom.");
-      return; 
+      return;
     }
 
     // Explicitly grab the address string
@@ -87,27 +88,28 @@ export default function Home() {
       );
       const quote = await quoteRes.json();
       setQuoteData(quote);
+      const liveQuote = quote; // capture locally — don't read from state later
 
       setTxStatus("Building transaction...");
       const swapRes = await fetch(`${process.env.NEXT_PUBLIC_ENGINE_URL}/api/swap`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          userPublicKey: userAddress, 
+          userPublicKey: userAddress,
           quoteResponse: quote.route_data,
         }),
       });
 
       // 4. Graceful Error Handling: Catch plain-text errors from Go
       if (!swapRes.ok) {
-        const errorMessage = await swapRes.text(); 
+        const errorMessage = await swapRes.text();
         throw new Error(`Go Backend: ${errorMessage}`);
       }
 
       // 5. TypeScript Override: Tell Next.js exactly what data to expect
       const swapData = await swapRes.json() as { swapTransaction: string };
 
-      setTxStatus("Awaiting user signature...");
+
 
       // Convert the base64 string from Go into a browser-safe Uint8Array
       const binaryString = atob(swapData.swapTransaction);
@@ -118,6 +120,7 @@ export default function Home() {
 
       // Send the Uint8Array and the selected wallet to Privy for broadcasting
       // Using 'as any' to bypass strict version mismatches between Privy packages
+      /*
       const { signature } = await signAndSendTransaction({
         transaction: transactionBuffer,
         wallet: selectedWallet as any,
@@ -125,21 +128,67 @@ export default function Home() {
 
       setTxStatus(`Success! Broadcasted to Helius.`);
       console.log("Transaction Signature:", signature);
+*/
+      const { signature } = await signAndSendTransaction({
+        transaction: transactionBuffer,
+        wallet: selectedWallet as any,
+      });
+
+      // Convert signature to base58 string for Solana explorer
+      let signatureStr: string;
+      if (typeof signature === 'string') {
+        signatureStr = signature;
+      } else {
+        // Uint8Array — encode to base58 manually
+        const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+        const bytes = signature as Uint8Array;
+        let digits = [0];
+        for (let i = 0; i < bytes.length; i++) {
+          let carry = bytes[i];
+          for (let j = 0; j < digits.length; j++) {
+            carry += digits[j] << 8;
+            digits[j] = carry % 58;
+            carry = (carry / 58) | 0;
+          }
+          while (carry > 0) {
+            digits.push(carry % 58);
+            carry = (carry / 58) | 0;
+          }
+        }
+        let result = '';
+        for (let i = 0; i < bytes.length && bytes[i] === 0; i++) result += '1';
+        for (let i = digits.length - 1; i >= 0; i--) result += ALPHABET[digits[i]];
+        signatureStr = result;
+      }
+
+      setTxStatus(`Success! Tx: ${signatureStr.slice(0, 8)}...`);
+      console.log("Transaction Signature:", signatureStr);
+
 
       // Record transaction in DB
-      await fetch(`${process.env.NEXT_PUBLIC_ENGINE_URL}/api/transactions`, {
+      try {
+        const recordRes = await fetch(`${process.env.NEXT_PUBLIC_ENGINE_URL}/api/transactions`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-              tx_signature: signature,
-              user_wallet: userAddress,
-              input_token: inputMint,
-              output_token: outputMint,
-              amount: amount,
-              tds_deducted: quoteData?.compliance?.tds_deducted ?? "0",
+            tx_signature: signatureStr,
+            user_wallet: userAddress,
+            input_token: inputSymbol,
+            output_token: outputSymbol,
+            amount: amount,
+            tds_deducted: liveQuote?.compliance?.tds_deducted ?? "0",
           }),
-      });
-
+        });
+        if (!recordRes.ok) {
+          const errText = await recordRes.text();
+          console.error("Transaction recording failed:", errText);
+        } else {
+          const recordData = await recordRes.json();
+          console.log("Transaction recorded successfully:", recordData);
+        }
+      } catch (recordErr) {
+        console.error("Transaction recording network error:", recordErr);
+      }
     } catch (error) {
       console.error("Execution failed:", error);
       // Show the exact backend error in the UI if it fails
@@ -189,10 +238,10 @@ export default function Home() {
             )}
             <TransactionHistory />
             {showKYC && (
-                <KYCModal
-                    onClose={() => setShowKYC(false)}
-                    onSuccess={() => setShowKYC(false)}
-                />
+              <KYCModal
+                onClose={() => setShowKYC(false)}
+                onSuccess={() => setShowKYC(false)}
+              />
             )}
           </div>
         </div>

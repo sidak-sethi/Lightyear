@@ -26,7 +26,7 @@ const POPULAR_TOKENS = [
 type TokenInfo = typeof POPULAR_TOKENS[0];
 
 interface SwapWidgetProps {
-    onExecute: (inputMint: string, outputMint: string, amount: string) => void;
+    onExecute: (inputMint: string, outputMint: string, amount: string, inputSymbol: string, outputSymbol: string) => void;
     loading: boolean;
     disabled: boolean;
     status: string | null;
@@ -163,7 +163,7 @@ export function SwapWidget({ onExecute, loading, disabled, status }: SwapWidgetP
         if (isNaN(amountNum) || amountNum <= 0) return;
         // Convert to lamports/smallest unit
         const rawAmount = Math.round(amountNum * Math.pow(10, fromToken.decimals)).toString();
-        onExecute(fromToken.mint, toToken.mint, rawAmount);
+        onExecute(fromToken.mint, toToken.mint, rawAmount, fromToken.symbol, toToken.symbol);
     }, [amount, fromToken, toToken, onExecute]);
 
     const fromPrice = prices[fromToken.coingeckoSymbol];

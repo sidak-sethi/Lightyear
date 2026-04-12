@@ -14,14 +14,14 @@ export function Header() {
 
     useEffect(() => {
         if (!authenticated || !user?.id) return;
-        fetch(`${engineUrl}/api/users/me?privy_id=${user.id}`)
+        fetch(`${engineUrl}/api/users/me?privy_id=${encodeURIComponent(user.id)}`)
             .then(r => r.json())
             .then(data => {
                 if (data.kyc_verified) setKycStatus('verified');
                 else if (data.pan_number) setKycStatus('pending');
                 else setKycStatus('unverified');
             })
-            .catch(() => {});
+            .catch(() => { });
     }, [authenticated, user?.id, engineUrl]);
 
     return (
@@ -37,7 +37,7 @@ export function Header() {
 
             <div className="flex items-center gap-4">
                 <ThemeToggle />
-                
+
                 {!authenticated ? (
                     <button
                         onClick={login}
@@ -51,13 +51,12 @@ export function Header() {
                         <div className="hidden sm:flex flex-col items-end mr-2">
                             <div className="flex items-center gap-2">
                                 <span className="text-xs text-secondary font-medium tracking-wide">Connected</span>
-                                <span className={`text-xs font-medium px-1.5 py-0.5 rounded-full ${
-                                    kycStatus === 'verified'
+                                <span className={`text-xs font-medium px-1.5 py-0.5 rounded-full ${kycStatus === 'verified'
                                         ? 'bg-green-900/30 text-green-400'
                                         : kycStatus === 'pending'
-                                        ? 'bg-yellow-900/30 text-yellow-400'
-                                        : 'bg-red-900/30 text-red-400'
-                                }`}>
+                                            ? 'bg-yellow-900/30 text-yellow-400'
+                                            : 'bg-red-900/30 text-red-400'
+                                    }`}>
                                     {kycStatus === 'verified' ? 'KYC verified' : kycStatus === 'pending' ? 'KYC pending' : 'KYC required'}
                                 </span>
                             </div>

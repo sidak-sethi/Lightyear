@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
 	"time"
@@ -146,7 +147,12 @@ func HandleGetMe(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "privy_id required", http.StatusBadRequest)
 		return
 	}
-	user, err := repository.GetUserByPrivyID(r.Context(), privyID)
+	// URL decode in case the client sent encoded colons (%3A)
+	decoded, err := url.QueryUnescape(privyID)
+	if err != nil {
+		decoded = privyID
+	}
+	user, err := repository.GetUserByPrivyID(r.Context(), decoded)
 	if err != nil {
 		http.Error(w, "User not found", http.StatusNotFound)
 		return

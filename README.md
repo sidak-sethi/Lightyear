@@ -77,6 +77,12 @@ The project requires the following environment variables (defined in `.env`):
 - `HELIUS_API_KEY`: API key for Solana RPC services.
 - `SOLANA_RPC_URL`: Endpoint for Solana RPC calls.
 
-docker compose --build
+docker compose up --build
 docker-compose stop
 docker-compose start
+
+docker-compose up --build cockpit
+
+
+cd cockpit
+npx tsc --noEmit (check for compilation)
